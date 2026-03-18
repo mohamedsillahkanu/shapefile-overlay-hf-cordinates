@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICF-SL · HF Hierarchy & Distribution Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/shpjs/3.6.3/shp.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#eef2f7;font-family:'Oswald',Arial,sans-serif;color:#1a1a1a;font-size:14px;}
+code{font-family:'Roboto Mono',monospace;background:#e0e9f5;padding:1px 6px;border-radius:3px;font-size:12px;color:#004080;}
+.page{max-width:1440px;margin:0 auto;padding:20px;}
+
+/* HEADER */
+.page-header{background:linear-gradient(135deg,#002c5a 0%,#004080 60%,#005faa 100%);color:#fff;padding:26px 32px;text-align:center;border-radius:10px 10px 0 0;border-bottom:4px solid #ffc107;position:relative;overflow:hidden;}
+.page-header::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:rgba(255,193,7,.07);border-radius:50%;}
+.page-header::after{content:'';position:absolute;bottom:-60px;left:-30px;width:180px;height:180px;background:rgba(255,255,255,.04);border-radius:50%;}
+.logo-row{display:flex;justify-content:center;margin-bottom:14px;}
+.logo-box{background:#fff;border-radius:10px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);}
+.logo-box img{width:84px;height:auto;display:block;}
+.org{font-size:12px;font-weight:700;letter-spacing:2px;opacity:.9;margin-bottom:2px;}
+.tagline{font-size:10px;font-style:italic;opacity:.72;margin-bottom:16px;}
+.page-header h1{font-size:28px;font-weight:700;letter-spacing:.5px;margin-bottom:4px;position:relative;}
+.page-header .sub{font-size:13px;opacity:.82;position:relative;}
+.header-badges{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap;position:relative;}
+.hbadge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:10px;font-weight:700;padding:4px 12px;border-radius:12px;letter-spacing:.5px;}
+.hbadge.gold{background:rgba(255,193,7,.25);border-color:#ffc107;color:#ffd54f;}
+
+/* MAIN */
+.main-card{background:#fff;border:4px double #004080;border-top:none;border-radius:0 0 10px 10px;box-shadow:0 8px 28px rgba(0,64,128,.13);margin-bottom:22px;}
+
+/* SECTION */
+.section{padding:26px 30px;border-bottom:2px dashed #c0d4ec;}
+.section:last-child{border-bottom:none;}
+.section-hdr{background:linear-gradient(90deg,#004080 0%,#005aa3 100%);color:#fff;padding:12px 20px;margin:-26px -30px 22px;display:flex;align-items:center;gap:12px;border-radius:0;}
+.section-icon{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+.section-title{font-size:15px;font-weight:700;letter-spacing:.6px;}
+.section-badge{background:#ffc107;color:#1a1a1a;font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;margin-left:auto;letter-spacing:.5px;}
+
+/* UPLOAD */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.upload-label{font-size:11px;font-weight:700;letter-spacing:1.5px;color:#004080;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.req-badge{background:#dc3545;color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:8px;}
+.dropzone{background:#f6f9fd;border:2.5px dashed #004080;border-radius:10px;padding:28px 18px;text-align:center;cursor:pointer;transition:all .25s;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.dropzone:hover,.dropzone.over{background:#e4edf9;border-color:#0056b3;border-style:solid;}
+.dropzone.done{background:#edf9f0;border-color:#28a745;border-style:solid;}
+.dropzone input{display:none;}
+.dz-icon{font-size:38px;margin-bottom:8px;}
+.dz-title{font-size:14px;font-weight:700;color:#004080;margin-bottom:4px;}
+.dropzone.done .dz-title{color:#155724;}
+.dz-sub{font-size:11px;color:#777;line-height:1.6;}
+.dz-status{margin-top:10px;font-size:11px;font-weight:700;color:#28a745;}
+.shp-tip{margin-top:10px;background:#e0e9f5;border-left:3px solid #004080;padding:8px 12px;border-radius:0 6px 6px 0;font-size:11px;color:#555;line-height:1.5;}
+
+/* COL CONFIG */
+.col-config-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;}
+.col-box{background:#f0f5fb;border:2px solid #004080;border-radius:8px;padding:14px;}
+.cp-label{font-size:11px;font-weight:700;color:#004080;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.cp-hint{font-size:10px;color:#888;margin-top:5px;}
+select,input[type=text]{font-family:'Oswald',Arial,sans-serif;font-size:13px;font-weight:500;border:2px solid #004080;border-radius:6px;padding:8px 10px;width:100%;background:#fff;color:#1a1a1a;cursor:pointer;transition:border-color .2s;}
+select:focus,input[type=text]:focus{outline:none;border-color:#0056b3;}
+
+/* COLUMN CHIPS */
+.chip-wrap{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;}
+.chip{padding:8px 14px;background:#fff;border:2px solid #004080;border-radius:20px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;display:flex;align-items:center;gap:7px;font-family:'Oswald',Arial,sans-serif;}
+.chip:hover{background:#e4edf9;}
+.chip.selected{background:#004080;color:#fff;}
+.chip .chip-num{background:#fff;color:#004080;width:18px;height:18px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;}
+.chip.selected .chip-num{display:flex;}
+.chip.chip-text{border-color:#004080;}
+.chip.chip-num-type{border-color:#ffc107;border-style:dashed;}
+.chip.chip-text.selected{background:#004080;border-color:#004080;}
+.chip.chip-num-type.selected{background:#856404;border-color:#856404;}
+
+/* HIERARCHY SUMMARY */
+.hier-summary{background:#e4edf9;border:2px solid #004080;border-radius:8px;padding:14px 18px;margin:14px 0;}
+.hier-summary h5{color:#004080;font-size:13px;margin-bottom:10px;}
+.hier-item{display:inline-flex;align-items:center;background:#004080;color:#fff;padding:4px 12px;border-radius:14px;margin:3px;font-size:11px;gap:5px;}
+.hier-item.last{background:#28a745;}
+.level-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:700;}
+.lb1{background:#004080;color:#fff;}.lb2{background:#17a2b8;color:#fff;}.lb3{background:#6f42c1;color:#fff;}.lb4{background:#fd7e14;color:#fff;}.lb5{background:#20c997;color:#fff;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:16px 0;}
+.stat-box{background:#fff;border:3px solid #004080;border-radius:8px;padding:14px 10px;text-align:center;}
+.stat-box .sv{font-size:1.65rem;font-weight:700;color:#004080;line-height:1;}
+.stat-box .sl{font-size:10px;color:#666;margin-top:5px;letter-spacing:.5px;text-transform:uppercase;}
+.stat-box.green{border-color:#28a745;}.stat-box.green .sv{color:#28a745;}
+.stat-box.teal{border-color:#17a2b8;}.stat-box.teal .sv{color:#17a2b8;}
+.stat-box.gold{border-color:#e6a817;}.stat-box.gold .sv{color:#b07800;}
+.stat-box.red{border-color:#dc3545;}.stat-box.red .sv{color:#dc3545;}
+.stat-box.purple{border-color:#6f42c1;}.stat-box.purple .sv{color:#6f42c1;}
+
+/* TABS */
+.tab-bar{display:flex;gap:0;border:2px solid #004080;border-radius:8px 8px 0 0;overflow:hidden;flex-wrap:wrap;}
+.tab-btn{padding:9px 18px;font-size:12px;font-weight:700;font-family:'Oswald',Arial,sans-serif;border:none;background:#e0e9f5;color:#004080;cursor:pointer;text-transform:uppercase;letter-spacing:.5px;transition:all .2s;border-right:1px solid #b8cce4;white-space:nowrap;}
+.tab-btn:last-child{border-right:none;}
+.tab-btn:hover{background:#c0d4ec;}
+.tab-btn.active{background:#004080;color:#fff;}
+.tab-panel{border:2px solid #004080;border-top:none;border-radius:0 0 8px 8px;padding:20px;}
+
+/* TABLES */
+.tbl-wrap{overflow:auto;border:2px solid #004080;border-radius:8px;max-height:380px;}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{background:#004080;color:#fff;padding:9px 13px;text-align:left;position:sticky;top:0;white-space:nowrap;font-weight:700;letter-spacing:.3px;}
+.tbl td{padding:8px 13px;border-bottom:1px solid #dde6f0;white-space:nowrap;color:#333;}
+.tbl tr:nth-child(even){background:#f0f5fb;}
+.tbl tr:hover{background:#dce8f8;}
+.tbl td.num{font-family:'Roboto Mono',monospace;text-align:right;color:#004080;font-weight:600;}
+.tbl th.hl{background:#28a745;}
+.tbl td.hl{background:#edf9f0;}
+
+/* TREE */
+.tree-wrap{background:#f6f9fd;border:2px solid #004080;border-radius:8px;padding:18px;max-height:500px;overflow:auto;}
+.tree-node{margin-left:18px;}
+.tree-node-hdr{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#fff;border:2px solid #dde6f0;border-radius:6px;margin:4px 0;cursor:pointer;transition:all .2s;}
+.tree-node-hdr:hover{border-color:#004080;background:#e4edf9;}
+.tree-node-hdr.expanded{border-color:#004080;background:#004080;color:#fff;}
+.tree-node-hdr .toggle{width:18px;font-weight:700;font-size:11px;}
+.tree-node-hdr .node-name{font-weight:600;flex:1;font-size:12px;}
+.tree-node-hdr .node-cnt{background:#28a745;color:#fff;padding:2px 9px;border-radius:9px;font-size:10px;font-weight:700;}
+.tree-node-hdr.expanded .node-cnt{background:#fff;color:#28a745;}
+.tree-kids{display:none;margin-left:14px;border-left:2px solid #c0d4ec;padding-left:10px;}
+.tree-kids.show{display:block;}
+.tree-leaf{padding:6px 12px;margin:3px 0;background:#d4edda;border-radius:4px;font-size:12px;color:#155724;}
+.search-row{display:flex;gap:10px;margin-bottom:14px;}
+.search-row input{flex:1;padding:10px 14px;border:2px solid #004080;border-radius:6px;font-size:13px;font-family:'Oswald',Arial,sans-serif;}
+.search-row input:focus{outline:none;border-color:#0056b3;}
+
+/* MAP CUSTOMIZATION */
+.cust-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.cust-box{background:#f6f9fd;border:2px solid #004080;border-radius:10px;padding:18px;}
+.cust-box h4{font-size:11px;font-weight:700;color:#004080;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:14px;border-bottom:2px solid #c0d4ec;padding-bottom:8px;}
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:11px;font-weight:700;color:#004080;margin-bottom:6px;letter-spacing:.3px;}
+.range-wrap{display:flex;align-items:center;gap:10px;}
+.range-wrap input[type=range]{flex:1;cursor:pointer;accent-color:#004080;}
+.range-val{font-family:'Roboto Mono',monospace;font-size:12px;font-weight:700;color:#004080;min-width:42px;text-align:right;background:#e0e9f5;padding:3px 8px;border-radius:4px;}
+.swatch-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.swatch{width:28px;height:28px;border-radius:50%;border:3px solid transparent;cursor:pointer;transition:all .2s;flex-shrink:0;}
+.swatch:hover{transform:scale(1.18);}
+.swatch.active{border-color:#004080;box-shadow:0 0 0 2px #ffc107;}
+
+/* HF TYPE PANEL */
+.type-toggle-box{background:#f0f5fb;border:2px solid #004080;border-radius:10px;padding:16px 18px;margin-top:18px;}
+.type-toggle-row{display:flex;align-items:center;gap:12px;}
+.type-toggle-row input[type=checkbox]{width:18px;height:18px;accent-color:#004080;cursor:pointer;flex-shrink:0;}
+.type-toggle-row span{font-size:13px;font-weight:700;color:#004080;cursor:pointer;}
+.type-body{margin-top:14px;border-top:2px dashed #c0d4ec;padding-top:14px;}
+.type-col-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.type-col-box{background:#fff;border:2px solid #004080;border-radius:8px;padding:12px;}
+.type-color-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;}
+.type-color-tbl th{background:#004080;color:#fff;padding:8px 12px;text-align:left;font-weight:700;font-size:11px;letter-spacing:.5px;}
+.type-color-tbl td{padding:7px 12px;border-bottom:1px solid #dde6f0;vertical-align:middle;}
+.type-color-tbl tr:nth-child(even) td{background:#f6f9fd;}
+input[type=color]{width:36px;height:28px;border:2px solid #004080;border-radius:6px;cursor:pointer;padding:1px;background:#fff;}
+
+/* MAP */
+.map-tab-bar{display:flex;gap:0;border:2px solid #004080;border-radius:8px 8px 0 0;overflow:hidden;flex-wrap:wrap;}
+.map-tab{padding:9px 16px;font-size:11px;font-weight:700;font-family:'Oswald',Arial,sans-serif;border:none;background:#e0e9f5;color:#004080;cursor:pointer;text-transform:uppercase;letter-spacing:.5px;transition:all .2s;border-right:1px solid #c0d4ec;white-space:nowrap;}
+.map-tab:last-child{border-right:none;}
+.map-tab:hover{background:#c0d4ec;}
+.map-tab.active{background:#004080;color:#fff;}
+.map-tab-badge{background:#ffc107;color:#000;font-size:9px;font-weight:700;padding:1px 5px;border-radius:7px;margin-left:5px;}
+.map-title-bar{background:#004080;color:#fff;padding:12px 20px;font-size:16px;font-weight:700;letter-spacing:.5px;text-align:center;}
+.map-canvas-wrap{border:3px solid #004080;border-top:none;border-radius:0 0 8px 8px;position:relative;background:#fff;overflow:hidden;}
+#mapCanvas{display:block;width:100%;cursor:default;}
+.map-stats-overlay{position:absolute;bottom:14px;left:14px;background:rgba(255,255,255,.94);border:1.5px solid #004080;border-radius:6px;padding:10px 14px;font-size:11px;font-family:'Roboto Mono',monospace;z-index:10;line-height:1.8;pointer-events:none;max-width:280px;}
+.map-stats-overlay strong{font-family:'Oswald',Arial,sans-serif;font-size:12px;color:#004080;display:block;margin-bottom:3px;letter-spacing:.5px;}
+
+/* BUTTONS */
+.btn{padding:10px 18px;border:2px solid #004080;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:.5px;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
+.btn-primary{background:#004080;color:#fff;}.btn-primary:hover{background:#0056b3;}
+.btn-secondary{background:#fff;color:#004080;}.btn-secondary:hover{background:#004080;color:#fff;}
+.btn-success{background:#28a745;color:#fff;border-color:#28a745;}.btn-success:hover{background:#218838;}
+.btn-warning{background:#ffc107;color:#1a1a1a;border-color:#ffc107;}.btn-warning:hover{background:#e0a800;}
+.btn-teal{background:#17a2b8;color:#fff;border-color:#17a2b8;}.btn-teal:hover{background:#138496;}
+.btn-purple{background:#6f42c1;color:#fff;border-color:#6f42c1;}.btn-purple:hover{background:#59359a;}
+.btn-lg{padding:13px 28px;font-size:14px;}
+.btn-sm{padding:7px 13px;font-size:11px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;}
+
+/* ALERTS */
+.alert{padding:.8rem 1rem;border-radius:6px;margin:.75rem 0;font-size:13px;font-weight:500;display:flex;align-items:flex-start;gap:10px;line-height:1.5;}
+.alert-info{background:#e0e9f5;border:2px solid #004080;color:#004080;}
+.alert-warning{background:#fff8e1;border:2px solid #ffc107;color:#7a5c00;}
+.alert-danger{background:#fde8e8;border:2px solid #dc3545;color:#721c24;}
+.alert-success{background:#edf9f0;border:2px solid #28a745;color:#155724;}
+
+/* DOWNLOAD PANEL */
+.dl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.dl-box{background:#f6f9fd;border:2px solid #004080;border-radius:10px;padding:20px;text-align:center;}
+.dl-box h4{font-size:14px;font-weight:700;color:#004080;margin-bottom:6px;}
+.dl-box p{font-size:11px;color:#666;margin-bottom:16px;line-height:1.5;}
+.dl-type-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px;}
+.dl-type-row{display:flex;align-items:center;gap:8px;background:#f0f5fb;border:2px solid #004080;border-radius:8px;padding:8px 12px;}
+.dl-type-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1.5px solid rgba(0,0,0,.2);}
+.dl-type-name{font-size:11px;font-weight:700;color:#004080;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dl-type-btn{padding:4px 10px;font-size:10px;font-weight:700;border:1.5px solid #004080;border-radius:4px;background:#004080;color:#fff;cursor:pointer;font-family:'Oswald',Arial,sans-serif;white-space:nowrap;flex-shrink:0;}
+.dl-type-btn:hover{background:#0056b3;}
+
+/* DUPLICATE WARNING */
+.dup-warn{background:#fde8e8;border:2px solid #dc3545;border-radius:6px;padding:14px;margin:12px 0;}
+.dup-warn h5{color:#721c24;margin-bottom:10px;font-size:12px;}
+.dup-item{background:#fff;padding:7px 12px;border-radius:4px;margin:4px 0;font-size:11px;}
+
+/* LEVELS VIEW */
+.level-card{background:#f0f5fb;border:2px solid #004080;border-radius:8px;padding:16px;margin-bottom:16px;}
+.level-card h4{color:#004080;font-size:12px;font-weight:700;margin-bottom:10px;}
+
+/* TOAST */
+.toast-wrap{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast-item{background:#004080;color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);border-left:4px solid #ffc107;animation:slideIn .3s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:translateX(0);}}
+.toast-item.fade-out{animation:fadeOut .4s ease forwards;}
+@keyframes fadeOut{to{opacity:0;transform:translateX(30px);}}
+
+/* LOADING */
+.loading-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,.95);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9999;}
+.loading-spinner{width:64px;height:64px;border:5px solid #e0e9f5;border-top:5px solid #004080;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:18px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:18px;font-weight:700;color:#004080;}
+
+/* FOOTER */
+.page-footer{background:#004080;color:#fff;padding:16px 28px;text-align:center;font-size:12px;border-radius:8px;margin-top:18px;border-top:3px solid #ffc107;}
+.page-footer p{opacity:.8;font-size:11px;margin-top:3px;}
+
+.hidden{display:none!important;}
+@media(max-width:900px){
+  .upload-grid,.col-config-grid,.cust-grid,.dl-grid,.type-col-grid{grid-template-columns:1fr;}
+  .page{padding:10px;}
+}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="loading-overlay hidden">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Processing...</div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="page">
+
+<!-- HEADER -->
+<div class="page-header">
+  <div class="logo-row">
+    <div class="logo-box">
+      <img src="https://github.com/mohamedsillahkanu/gdp-dashboard-2/raw/6c7463b0d5c3be150aafae695a4bcbbd8aeb1499/ICF-SL.jpg" alt="ICF-SL" onerror="this.style.display='none'">
+    </div>
+  </div>
+  <p class="org">Informatics Consultancy Firm – Sierra Leone (ICF-SL)</p>
+  <p class="tagline">Driving Data-Driven Solutions for Health and Development</p>
+  <h1>HF Hierarchy Extractor &amp; Distribution Map</h1>
+  <p class="sub">Extract Administrative Hierarchies · Visualize Facility Coordinates · Export PNG</p>
+  <div class="header-badges">
+    <span class="hbadge">Admin Hierarchy</span>
+    <span class="hbadge">Coordinate Mapping</span>
+    <span class="hbadge gold">PNG Export</span>
+    <span class="hbadge">Excel &amp; CSV Download</span>
+  </div>
+</div>
+
+<div class="main-card">
+
+<!-- ══ STEP 1: UPLOAD ══ -->
+<div class="section" id="secUpload">
+  <div class="section-hdr">
+    <span class="section-icon">1</span>
+    <span class="section-title">UPLOAD FILES</span>
+    <span class="section-badge">STEP 1</span>
+  </div>
+  <div class="upload-grid">
+    <div>
+      <div class="upload-label">HF Data File <span class="req-badge">REQUIRED</span></div>
+      <label for="dataFileIn">
+        <div class="dropzone" id="dzData"
+          ondragover="event.preventDefault();this.classList.add('over')"
+          ondragleave="this.classList.remove('over')"
+          ondrop="this.classList.remove('over');handleDataFile(event.dataTransfer.files[0]);event.preventDefault()">
+          <input type="file" id="dataFileIn" accept=".csv,.xlsx,.xls" onchange="handleDataFile(this.files[0])">
+          <span class="dz-icon">📊</span>
+          <div class="dz-title">Click or drag &amp; drop</div>
+          <div class="dz-sub">Excel (.xlsx / .xls) or CSV<br>Must include lat/lon &amp; admin columns</div>
+          <div class="dz-status" id="dataFileStatus"></div>
+        </div>
+      </label>
+    </div>
+    <div>
+      <div class="upload-label">ADM1 Boundary <span class="req-badge">REQUIRED</span></div>
+      <label for="shpAdm1In">
+        <div class="dropzone" id="dzAdm1"
+          ondragover="event.preventDefault();this.classList.add('over')"
+          ondragleave="this.classList.remove('over')"
+          ondrop="this.classList.remove('over');handleShpFile(event.dataTransfer.files[0],'adm1');event.preventDefault()">
+          <input type="file" id="shpAdm1In" accept=".zip" onchange="handleShpFile(this.files[0],'adm1')">
+          <span class="dz-icon">🗺️</span>
+          <div class="dz-title">ADM1 – Region / Province</div>
+          <div class="dz-sub">Upload a <strong>.zip</strong> with<br><code>.shp</code> + <code>.shx</code> + <code>.dbf</code></div>
+          <div class="dz-status" id="shpAdm1Status"></div>
+        </div>
+      </label>
+      <div style="margin-top:10px;">
+        <div class="upload-label">ADM2 Boundary <span style="background:#17a2b8;color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:8px;">OPTIONAL</span></div>
+        <label for="shpAdm2In">
+          <div class="dropzone" id="dzAdm2"
+            ondragover="event.preventDefault();this.classList.add('over')"
+            ondragleave="this.classList.remove('over')"
+            ondrop="this.classList.remove('over');handleShpFile(event.dataTransfer.files[0],'adm2');event.preventDefault()">
+            <input type="file" id="shpAdm2In" accept=".zip" onchange="handleShpFile(this.files[0],'adm2')">
+            <span class="dz-icon">🏘️</span>
+            <div class="dz-title">ADM2 – District / Chiefdom</div>
+            <div class="dz-sub">Upload a <strong>.zip</strong> with<br><code>.shp</code> + <code>.shx</code> + <code>.dbf</code></div>
+            <div class="dz-status" id="shpAdm2Status"></div>
+          </div>
+        </label>
+      </div>
+      <div class="shp-tip">Zip each shapefile's <code>.shp</code> + <code>.shx</code> + <code>.dbf</code> separately. ADM1 drawn thick, ADM2 drawn thin on top.</div>
+    </div>
+  </div>
+  <div id="a1"></div>
+</div>
+
+<!-- ══ STEP 2: CONFIGURE COLUMNS ══ -->
+<div class="section hidden" id="secConfig">
+  <div class="section-hdr">
+    <span class="section-icon">2</span>
+    <span class="section-title">CONFIGURE COLUMNS</span>
+    <span class="section-badge">STEP 2</span>
+  </div>
+
+  <!-- Lat / Lon pickers -->
+  <p style="font-size:11px;font-weight:700;color:#004080;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Coordinate Columns</p>
+  <div class="col-config-grid">
+    <div class="col-box">
+      <div class="cp-label">Latitude Column</div>
+      <select id="latColSel"><option value="">— select —</option></select>
+      <div class="cp-hint">Range −90° to +90° (e.g. w_lat)</div>
+    </div>
+    <div class="col-box">
+      <div class="cp-label">Longitude Column</div>
+      <select id="lonColSel"><option value="">— select —</option></select>
+      <div class="cp-hint">Range −180° to +180° (e.g. w_long)</div>
+    </div>
+  </div>
+
+  <!-- Admin hierarchy chip selector -->
+  <div style="margin-top:22px;">
+    <p style="font-size:11px;font-weight:700;color:#004080;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Admin Hierarchy Columns <span style="color:#888;font-size:10px;font-weight:400;text-transform:none;">(click in order: highest → lowest level)</span></p>
+    <p style="font-size:11px;color:#777;margin-bottom:10px;">📝 = text column &nbsp;|&nbsp; 🔢 = numeric column &nbsp;|&nbsp; (n) = unique values in column</p>
+    <div class="chip-wrap" id="chipWrap"></div>
+  </div>
+
+  <div class="hier-summary hidden" id="hierSummary">
+    <h5>Selected Hierarchy:</h5>
+    <div id="hierSummaryContent"></div>
+  </div>
+
+  <div id="a2"></div>
+  <div class="btn-row">
+    <button class="btn btn-primary btn-lg" id="proceedBtn" onclick="proceedToResults()" disabled>Extract Hierarchy &amp; Preview Map</button>
+  </div>
+</div>
+
+<!-- ══ STEP 3: HIERARCHY RESULTS ══ -->
+<div class="section hidden" id="secHierarchy">
+  <div class="section-hdr">
+    <span class="section-icon">3</span>
+    <span class="section-title">HIERARCHY RESULTS</span>
+    <span class="section-badge">STEP 3</span>
+  </div>
+  <div class="stats-row" id="hierStats"></div>
+  <div id="dupWarnContainer"></div>
+
+  <div class="tab-bar" style="margin-top:16px;">
+    <button class="tab-btn active" id="tbTree" onclick="showHTab('tree',this)">🌳 Tree View</button>
+    <button class="tab-btn" id="tbTable" onclick="showHTab('table',this)">📊 Table View</button>
+    <button class="tab-btn" id="tbLevels" onclick="showHTab('levels',this)">📈 By Level</button>
+  </div>
+  <div class="tab-panel" id="tpTree">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Search any value..." oninput="filterTree()">
+      <button class="btn btn-secondary btn-sm" onclick="clearSearch()">✕ Clear</button>
+      <button class="btn btn-teal btn-sm" onclick="expandAll()">➕ Expand All</button>
+      <button class="btn btn-secondary btn-sm" onclick="collapseAll()">➖ Collapse All</button>
+    </div>
+    <div class="tree-wrap" id="treeWrap"></div>
+  </div>
+  <div class="tab-panel hidden" id="tpTable">
+    <div class="tbl-wrap" id="hierTableWrap"></div>
+  </div>
+  <div class="tab-panel hidden" id="tpLevels">
+    <div id="levelsContent"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-success" onclick="downloadHierarchyXLSX()">📥 Download Hierarchy (Excel)</button>
+    <button class="btn btn-purple" onclick="downloadByLevel()">📥 Download By Level (Excel)</button>
+    <button class="btn btn-primary btn-lg" onclick="showSection('secMapCustom')">Next: Customize Map →</button>
+  </div>
+</div>
+
+<!-- ══ STEP 4: MAP CUSTOMIZATION ══ -->
+<div class="section hidden" id="secMapCustom">
+  <div class="section-hdr">
+    <span class="section-icon">4</span>
+    <span class="section-title">MAP CUSTOMIZATION</span>
+    <span class="section-badge">STEP 4</span>
+  </div>
+  <div class="cust-grid">
+    <div class="cust-box">
+      <h4>Visual Controls</h4>
+      <div class="form-group">
+        <label>Map Title</label>
+        <input type="text" id="mapTitle" value="Health Facility Distribution – Sierra Leone">
+      </div>
+      <div class="form-group">
+        <label>Point Size (10 – 200)</label>
+        <div class="range-wrap">
+          <input type="range" id="ptSize" min="10" max="200" value="50" oninput="document.getElementById('ptSizeV').textContent=this.value">
+          <span class="range-val" id="ptSizeV">50</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Transparency (0.1 – 1.0)</label>
+        <div class="range-wrap">
+          <input type="range" id="ptAlpha" min="0.1" max="1.0" step="0.05" value="0.75" oninput="document.getElementById('ptAlphaV').textContent=parseFloat(this.value).toFixed(2)">
+          <span class="range-val" id="ptAlphaV">0.75</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>ADM1 Border Width (0.3 – 6.0)</label>
+        <div class="range-wrap">
+          <input type="range" id="lineWidth" min="0.3" max="6.0" step="0.1" value="1.2" oninput="document.getElementById('lineWidthV').textContent=parseFloat(this.value).toFixed(1)">
+          <span class="range-val" id="lineWidthV">1.2</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>ADM2 Border Width (0.1 – 3.0) <span style="color:#888;font-size:10px;font-weight:400;">auto-scaled if blank</span></label>
+        <div class="range-wrap">
+          <input type="range" id="lineWidth2" min="0.1" max="3.0" step="0.1" value="0.4" oninput="document.getElementById('lineWidth2V').textContent=parseFloat(this.value).toFixed(1)">
+          <span class="range-val" id="lineWidth2V">0.4</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Width (inches, 8–24)</label>
+        <div class="range-wrap">
+          <input type="range" id="mapW" min="8" max="24" value="15" oninput="document.getElementById('mapWV').textContent=this.value">
+          <span class="range-val" id="mapWV">15</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Height (inches, 6–20)</label>
+        <div class="range-wrap">
+          <input type="range" id="mapH" min="6" max="20" value="12" oninput="document.getElementById('mapHV').textContent=this.value">
+          <span class="range-val" id="mapHV">12</span>
+        </div>
+      </div>
+    </div>
+    <div class="cust-box">
+      <h4>Color Selection</h4>
+      <div id="singleColorPanel">
+        <div class="form-group">
+          <label>Background</label>
+          <select id="bgColorSel"><option value="white">White</option><option value="lightgray">Light Gray</option><option value="beige">Beige</option><option value="lightblue">Light Blue</option><option value="#111111">Black</option></select>
+          <div class="swatch-row">
+            <div class="swatch active" style="background:white;border-color:#bbb;" data-sel="bgColorSel" data-val="white" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:lightgray;" data-sel="bgColorSel" data-val="lightgray" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:beige;" data-sel="bgColorSel" data-val="beige" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:lightblue;" data-sel="bgColorSel" data-val="lightblue" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#111;" data-sel="bgColorSel" data-val="#111111" onclick="pickSwatch(this)"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Point Color</label>
+          <select id="ptColorSel"><option value="#47B5FF">#47B5FF (Sky Blue)</option><option value="#dc3545">Red</option><option value="#28a745">Green</option><option value="#9b59b6">Purple</option><option value="#fd7e14">Orange</option></select>
+          <div class="swatch-row">
+            <div class="swatch active" style="background:#47B5FF;" data-sel="ptColorSel" data-val="#47B5FF" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#dc3545;" data-sel="ptColorSel" data-val="#dc3545" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#28a745;" data-sel="ptColorSel" data-val="#28a745" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#9b59b6;" data-sel="ptColorSel" data-val="#9b59b6" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#fd7e14;" data-sel="ptColorSel" data-val="#fd7e14" onclick="pickSwatch(this)"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Border Color</label>
+          <select id="lineColorSel"><option value="#000000">Black</option><option value="#808080">Gray</option><option value="#a9a9a9">Dark Gray</option><option value="#d3d3d3">Light Gray</option></select>
+          <div class="swatch-row">
+            <div class="swatch active" style="background:#000;" data-sel="lineColorSel" data-val="#000000" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#808080;" data-sel="lineColorSel" data-val="#808080" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#a9a9a9;" data-sel="lineColorSel" data-val="#a9a9a9" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#d3d3d3;border-color:#aaa;" data-sel="lineColorSel" data-val="#d3d3d3" onclick="pickSwatch(this)"></div>
+          </div>
+        </div>
+      </div>
+      <div id="typeColorPanel" class="hidden">
+        <div class="form-group">
+          <label>Background</label>
+          <select id="bgColorSel2"><option value="white">White</option><option value="lightgray">Light Gray</option><option value="beige">Beige</option><option value="lightblue">Light Blue</option><option value="#111111">Black</option></select>
+          <div class="swatch-row">
+            <div class="swatch active" style="background:white;border-color:#bbb;" data-sel="bgColorSel2" data-val="white" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:lightgray;" data-sel="bgColorSel2" data-val="lightgray" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:beige;" data-sel="bgColorSel2" data-val="beige" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:lightblue;" data-sel="bgColorSel2" data-val="lightblue" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#111;" data-sel="bgColorSel2" data-val="#111111" onclick="pickSwatch(this)"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Border Color</label>
+          <select id="lineColorSel2"><option value="#000000">Black</option><option value="#808080">Gray</option><option value="#a9a9a9">Dark Gray</option><option value="#d3d3d3">Light Gray</option></select>
+          <div class="swatch-row">
+            <div class="swatch active" style="background:#000;" data-sel="lineColorSel2" data-val="#000000" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#808080;" data-sel="lineColorSel2" data-val="#808080" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#a9a9a9;" data-sel="lineColorSel2" data-val="#a9a9a9" onclick="pickSwatch(this)"></div>
+            <div class="swatch" style="background:#d3d3d3;border-color:#aaa;" data-sel="lineColorSel2" data-val="#d3d3d3" onclick="pickSwatch(this)"></div>
+          </div>
+        </div>
+        <p style="font-size:11px;color:#666;margin-top:4px;">Point colors are set per facility type below.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HF Type Color Panel -->
+  <div class="type-toggle-box">
+    <div class="type-toggle-row">
+      <input type="checkbox" id="hfTypeCheck" onchange="toggleHFType()">
+      <span onclick="document.getElementById('hfTypeCheck').click()">Color points by Health Facility Type</span>
+    </div>
+    <div class="type-body hidden" id="hfTypeBody">
+      <div class="type-col-grid">
+        <div class="type-col-box">
+          <div class="cp-label">Facility Type Column</div>
+          <select id="hfTypeColSel" onchange="onTypeColChange()"><option value="">— select column —</option></select>
+          <div class="cp-hint">Column containing HF type / category</div>
+        </div>
+        <div class="type-col-box" style="display:flex;flex-direction:column;justify-content:center;">
+          <div class="cp-label">Type Summary</div>
+          <div id="typeCountInfo" style="font-size:12px;color:#555;line-height:1.8;"></div>
+        </div>
+      </div>
+      <div id="typeColorTblWrap" class="hidden">
+        <p style="font-size:11px;font-weight:700;color:#004080;margin-bottom:8px;">Click color pickers to assign colors per type:</p>
+        <div style="overflow:auto;border:2px solid #004080;border-radius:8px;max-height:300px;">
+          <table class="type-color-tbl">
+            <thead><tr><th>Facility Type</th><th style="text-align:right;">Count</th><th style="text-align:center;">Color</th><th style="text-align:center;">Preview</th></tr></thead>
+            <tbody id="typeColorBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary btn-lg" onclick="renderMap()">🗺️ Generate Map</button>
+    <button class="btn btn-secondary" onclick="showSection('secHierarchy')">← Back to Hierarchy</button>
+  </div>
+</div>
+
+<!-- ══ STEP 5: MAP OUTPUT ══ -->
+<div class="section hidden" id="secMap">
+  <div class="section-hdr">
+    <span class="section-icon">5</span>
+    <span class="section-title">MAP OUTPUT</span>
+    <span class="section-badge">STEP 5</span>
+  </div>
+  <div id="mapAlerts"></div>
+  <div id="mapTabBar" class="map-tab-bar hidden"></div>
+  <div class="map-title-bar" id="mapTitleBar">Health Facility Distribution</div>
+  <div class="map-canvas-wrap">
+    <canvas id="mapCanvas"></canvas>
+    <div class="map-stats-overlay" id="statsOverlay">
+      <strong>Map Statistics</strong>
+      <div id="statsText"></div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-success btn-lg" onclick="showSection('secDownload');buildDownloadSection()">📥 Download Options</button>
+    <button class="btn btn-secondary" onclick="showSection('secMapCustom')">← Back to Customization</button>
+  </div>
+</div>
+
+<!-- ══ STEP 6: DOWNLOAD ══ -->
+<div class="section hidden" id="secDownload">
+  <div class="section-hdr">
+    <span class="section-icon">6</span>
+    <span class="section-title">DOWNLOAD OPTIONS</span>
+    <span class="section-badge">STEP 6</span>
+  </div>
+  <div class="stats-row" id="dlStats"></div>
+  <div class="dl-grid">
+    <div class="dl-box">
+      <h4>🖼️ Map PNG</h4>
+      <p>High-resolution composite image with title bar &amp; statistics footer.</p>
+      <button class="btn btn-success btn-lg" onclick="downloadCurrentPNG()">Download Current Map (.png)</button>
+      <div id="typeDownloadSection" class="hidden" style="margin-top:14px;">
+        <p style="font-size:11px;font-weight:700;color:#004080;margin-bottom:8px;border-top:2px dashed #c0d4ec;padding-top:12px;">Individual Type Maps:</p>
+        <div class="dl-type-grid" id="typeDownloadGrid"></div>
+      </div>
+    </div>
+    <div class="dl-box">
+      <h4>📋 Hierarchy Excel</h4>
+      <p>Full admin hierarchy with all selected levels. Each level also gets its own sheet.</p>
+      <button class="btn btn-purple btn-lg" onclick="downloadHierarchyXLSX()">Download Hierarchy (.xlsx)</button>
+      <div style="margin-top:10px;">
+        <button class="btn btn-teal" onclick="downloadByLevel()">By Level (.xlsx)</button>
+      </div>
+    </div>
+    <div class="dl-box">
+      <h4>📄 Coordinates CSV</h4>
+      <p>Cleaned &amp; validated coordinate data with all original columns retained.</p>
+      <button class="btn btn-primary btn-lg" onclick="downloadCSV()">Download Data (.csv)</button>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="showSection('secMap')">← Back to Map</button>
+    <button class="btn btn-warning" onclick="resetAll()">🔄 Start Over</button>
+  </div>
+</div>
+
+</div><!-- /main-card -->
+
+<div class="page-footer">
+  <strong>ICF-SL · HF Hierarchy Extractor &amp; Distribution Map Tool</strong>
+  <p>National Malaria Control Programme &nbsp;·&nbsp; Ministry of Health &amp; Sanitation, Sierra Leone</p>
+  <p style="margin-top:4px;font-size:10px;">© 2025 Informatics Consultancy Firm – Sierra Leone (ICF-SL)</p>
+</div>
+</div><!-- /page -->
+
+<script>
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let rawData=[],dataHeaders=[],dataFileName='';
+let shpAdm1=null,shpAdm2=null,shpLoaded=false;
+let validPoints=[],latCol='',lonCol='';
+let selectedAdminCols=[];
+let flatResults=[],hierarchyIssues=[];
+let hfTypeMode=false,hfTypeCol='',typeColors={},typeList=[];
+let canvasStore={},activeTab='overall';
+
+const TYPE_PALETTE=[
+  '#e74c3c','#2980b9','#27ae60','#f39c12','#8e44ad',
+  '#1abc9c','#e67e22','#c0392b','#16a085','#2c3e50',
+  '#d35400','#7f8c8d','#f1c40f','#6c5ce7','#00b894',
+  '#fd79a8','#0984e3','#55efc4','#fdcb6e','#a29bfe'
+];
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const show=id=>document.getElementById(id).classList.remove('hidden');
+const hide=id=>document.getElementById(id).classList.add('hidden');
+const sc=id=>setTimeout(()=>document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'}),80);
+const cssColor=v=>({white:'#ffffff',lightgray:'#d3d3d3',beige:'#f5f5dc',lightblue:'#add8e6','#111111':'#111111'}[v]||v);
+
+function toast(msg,dur=2800){
+  const wrap=document.getElementById('toastWrap');
+  const el=document.createElement('div');el.className='toast-item';el.textContent=msg;
+  wrap.appendChild(el);
+  setTimeout(()=>{el.classList.add('fade-out');setTimeout(()=>el.remove(),400);},dur);
+}
+function showLoading(t){document.getElementById('loadingText').textContent=t||'Processing...';show('loadingOverlay');}
+function hideLoading(){hide('loadingOverlay');}
+
+function showSection(id){
+  ['secUpload','secConfig','secHierarchy','secMapCustom','secMap','secDownload'].forEach(s=>{
+    if(s!==id)document.getElementById(s).classList.add('hidden');
+  });
+  show(id);sc(id);
+}
+
+/* ═══════════════════════════════════════
+   COLOR SWATCHES
+═══════════════════════════════════════ */
+function pickSwatch(el){
+  el.parentElement.querySelectorAll('.swatch').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(el.dataset.sel).value=el.dataset.val;
+}
+
+/* ═══════════════════════════════════════
+   FILE: DATA
+═══════════════════════════════════════ */
+function handleDataFile(file){
+  if(!file)return;
+  dataFileName=file.name;
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(!['csv','xlsx','xls'].includes(ext)){document.getElementById('a1').innerHTML='<div class="alert alert-danger">Please upload CSV or Excel (.xlsx/.xls).</div>';return;}
+  const dz=document.getElementById('dzData');
+  dz.querySelector('.dz-title').textContent='Loading…';
+  const reader=new FileReader();
+  if(ext==='csv'){
+    reader.onload=e=>{
+      const r=Papa.parse(e.target.result,{header:true,skipEmptyLines:true,dynamicTyping:false});
+      if(!r.data.length){document.getElementById('a1').innerHTML='<div class="alert alert-danger">File is empty.</div>';return;}
+      rawData=r.data;dataHeaders=r.meta.fields||[];onDataLoaded();
+    };reader.readAsText(file);
+  }else{
+    reader.onload=e=>{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const d=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(!d.length){document.getElementById('a1').innerHTML='<div class="alert alert-danger">Spreadsheet is empty.</div>';return;}
+      rawData=d;dataHeaders=Object.keys(d[0]);onDataLoaded();
+    };reader.readAsBinaryString(file);
+  }
+}
+
+function analyzeColType(col){
+  let text=0,num=0,empty=0;
+  const n=Math.min(rawData.length,500);
+  for(let i=0;i<n;i++){
+    const v=rawData[i][col];
+    if(v==null||String(v).trim()===''){empty++;continue;}
+    isNaN(Number(String(v).trim()))||String(v).trim()===''?text++:num++;
+  }
+  const total=n-empty;
+  return total===0?'text':text/total>=0.5?'text':'numeric';
+}
+
+function onDataLoaded(){
+  const dz=document.getElementById('dzData');
+  dz.classList.add('done');dz.querySelector('.dz-title').textContent='File Loaded';
+  document.getElementById('dataFileStatus').textContent=`${dataFileName} · ${rawData.length.toLocaleString()} rows · ${dataHeaders.length} cols`;
+
+  // Populate selects
+  ['latColSel','lonColSel','hfTypeColSel'].forEach(id=>{
+    const sel=document.getElementById(id);
+    sel.innerHTML='<option value="">— select —</option>';
+    dataHeaders.forEach(h=>{const o=document.createElement('option');o.value=h;o.textContent=h;sel.appendChild(o);});
+  });
+
+  // Auto-detect lat/lon
+  const latG=dataHeaders.find(h=>/w_lat|^lat$|^latitude$/i.test(h.trim()));
+  const lonG=dataHeaders.find(h=>/w_long|w_lon|^lon$|^long$|^longitude$/i.test(h.trim()));
+  if(latG)document.getElementById('latColSel').value=latG;
+  if(lonG)document.getElementById('lonColSel').value=lonG;
+
+  // Build chip selector for admin cols
+  buildChips();
+
+  document.getElementById('a1').innerHTML='';
+  show('secConfig');sc('secConfig');
+  toast(`Loaded ${rawData.length.toLocaleString()} rows from "${dataFileName}"`);
+  checkProceed();
+}
+
+function buildChips(){
+  const wrap=document.getElementById('chipWrap');
+  if(!dataHeaders.length){wrap.innerHTML='<p style="color:#dc3545;font-size:12px;">No columns found.</p>';return;}
+  wrap.innerHTML=dataHeaders.map(col=>{
+    const type=analyzeColType(col);
+    const icon=type==='text'?'📝':'🔢';
+    const cls=type==='text'?'chip-text':'chip-num-type';
+    const uniq=new Set(rawData.map(r=>String(r[col]??'').trim()).filter(Boolean)).size;
+    return `<div class="chip ${cls}" data-col="${esc(col)}" onclick="toggleChip('${esc(col).replace(/'/g,"\\'")}')">
+      <span class="chip-num"></span>
+      <span>${icon} ${esc(col)} <span style="font-size:10px;color:rgba(255,255,255,.7);margin-left:4px;">(${uniq})</span></span>
+    </div>`;
+  }).join('');
+}
+
+function toggleChip(col){
+  const idx=selectedAdminCols.indexOf(col);
+  idx>-1?selectedAdminCols.splice(idx,1):selectedAdminCols.push(col);
+  updateChipUI();
+  updateHierSummary();
+  checkProceed();
+}
+
+function updateChipUI(){
+  document.querySelectorAll('#chipWrap .chip').forEach(chip=>{
+    const col=chip.dataset.col;
+    const idx=selectedAdminCols.indexOf(col);
+    const num=chip.querySelector('.chip-num');
+    if(idx>-1){chip.classList.add('selected');num.style.display='flex';num.textContent=idx+1;}
+    else{chip.classList.remove('selected');num.style.display='none';}
+  });
+}
+
+function updateHierSummary(){
+  const div=document.getElementById('hierSummary');
+  const content=document.getElementById('hierSummaryContent');
+  if(!selectedAdminCols.length){div.classList.add('hidden');return;}
+  div.classList.remove('hidden');
+  const LB=['lb1','lb2','lb3','lb4','lb5'];
+  content.innerHTML=selectedAdminCols.map((col,i)=>{
+    const isLast=i===selectedAdminCols.length-1;
+    return `<span class="hier-item${isLast?' last':''}">
+      <span class="level-badge ${LB[i%5]}">L${i+1}</span>
+      ${esc(col)}${isLast?' (leaf)':''}
+    </span>${i<selectedAdminCols.length-1?'<span style="color:#004080;font-weight:700;margin:0 4px;">→</span>':''}`;
+  }).join('');
+}
+
+function checkProceed(){
+  const latOk=document.getElementById('latColSel').value!=='';
+  const lonOk=document.getElementById('lonColSel').value!=='';
+  document.getElementById('proceedBtn').disabled=!(latOk&&lonOk&&shpLoaded);
+}
+
+/* ═══════════════════════════════════════
+   FILE: SHAPEFILE (ADM1 + ADM2)
+═══════════════════════════════════════ */
+function handleShpFile(file,level){
+  if(!file)return;
+  if(!file.name.toLowerCase().endsWith('.zip')){
+    document.getElementById('a1').innerHTML='<div class="alert alert-warning">Shapefile must be a .zip archive.</div>';return;
+  }
+  const dzId=level==='adm1'?'dzAdm1':'dzAdm2';
+  const statusId=level==='adm1'?'shpAdm1Status':'shpAdm2Status';
+  const dz=document.getElementById(dzId);
+  dz.querySelector('.dz-title').textContent='Parsing…';
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    try{
+      const geo=await shp(e.target.result);
+      const parsed=Array.isArray(geo)?geo[0]:geo;
+      if(level==='adm1'){shpAdm1=parsed;}else{shpAdm2=parsed;}
+      shpLoaded=!!shpAdm1;
+      dz.classList.add('done');
+      dz.querySelector('.dz-title').textContent=level==='adm1'?'ADM1 Loaded':'ADM2 Loaded';
+      const fc=parsed.features?.length||0;
+      document.getElementById(statusId).textContent=`${file.name} · ${fc} features`;
+      toast(`${level.toUpperCase()} shapefile ready: ${fc} features`);
+      checkProceed();
+    }catch(err){
+      dz.querySelector('.dz-title').textContent='Parse Error';
+      document.getElementById('a1').innerHTML=`<div class="alert alert-danger">${level.toUpperCase()} error: ${err.message}</div>`;
+    }
+  };reader.readAsArrayBuffer(file);
+}
+
+/* ═══════════════════════════════════════
+   PROCEED: EXTRACT + MAP PREVIEW
+═══════════════════════════════════════ */
+function proceedToResults(){
+  latCol=document.getElementById('latColSel').value;
+  lonCol=document.getElementById('lonColSel').value;
+  if(!latCol||!lonCol){document.getElementById('a2').innerHTML='<div class="alert alert-danger">Select latitude and longitude columns.</div>';return;}
+  if(!shpLoaded){document.getElementById('a2').innerHTML='<div class="alert alert-danger">Upload the boundary shapefile first.</div>';return;}
+  document.getElementById('a2').innerHTML='';
+  showLoading('Validating coordinates & extracting hierarchy…');
+  setTimeout(()=>{
+    validPoints=validatePoints();
+    if(!validPoints.length){hideLoading();document.getElementById('a2').innerHTML='<div class="alert alert-danger">No valid coordinates found. Check lat/lon column selection.</div>';return;}
+    if(selectedAdminCols.length>0){
+      extractHierarchy();
+    }else{
+      flatResults=[];hierarchyIssues=[];
+    }
+    hideLoading();
+    if(selectedAdminCols.length>0){
+      buildHierarchyUI();
+      show('secHierarchy');sc('secHierarchy');
+    }else{
+      show('secMapCustom');sc('secMapCustom');
+      toast('No admin cols selected — skipping hierarchy. Configure map.');
+    }
+  },120);
+}
+
+function validatePoints(){
+  return rawData
+    .filter(r=>{const la=r[latCol],lo=r[lonCol];return la!==''&&la!=null&&lo!==''&&lo!=null&&!isNaN(parseFloat(la))&&!isNaN(parseFloat(lo));})
+    .filter(r=>{const la=parseFloat(r[latCol]),lo=parseFloat(r[lonCol]);return lo>=-180&&lo<=180&&la>=-90&&la<=90;})
+    .map(r=>({...r,_lat:parseFloat(r[latCol]),_lon:parseFloat(r[lonCol])}));
+}
+
+/* ═══════════════════════════════════════
+   HIERARCHY EXTRACTION
+═══════════════════════════════════════ */
+function extractHierarchy(){
+  const uniqueCombos=new Map();
+  hierarchyIssues=[];
+  rawData.forEach(row=>{
+    const vals=selectedAdminCols.map(col=>{
+      const v=row[col];
+      return(v==null||String(v).trim()==='')?'(Empty)':String(v).trim();
+    });
+    const key=vals.join('|||');
+    if(!uniqueCombos.has(key))uniqueCombos.set(key,vals);
+  });
+  // Build flat results
+  flatResults=[];
+  uniqueCombos.forEach((vals,key)=>{
+    const row={};
+    selectedAdminCols.forEach((col,i)=>row[col]=vals[i]);
+    flatResults.push(row);
+  });
+  flatResults.sort((a,b)=>{
+    for(const col of selectedAdminCols){const c=String(a[col]).localeCompare(String(b[col]));if(c!==0)return c;}
+    return 0;
+  });
+  // Integrity check
+  for(let lvl=1;lvl<selectedAdminCols.length;lvl++){
+    const childToParents=new Map();
+    uniqueCombos.forEach(vals=>{
+      const child=vals[lvl],parent=vals[lvl-1];
+      if(!childToParents.has(child))childToParents.set(child,new Set());
+      childToParents.get(child).add(parent);
+    });
+    childToParents.forEach((parents,child)=>{
+      if(parents.size>1)hierarchyIssues.push({lvl,childCol:selectedAdminCols[lvl],parentCol:selectedAdminCols[lvl-1],child,parents:Array.from(parents)});
+    });
+  }
+}
+
+function buildHierarchyUI(){
+  buildHierStats();
+  buildDupWarning();
+  buildTreeView();
+  buildTableView();
+  buildLevelsView();
+}
+
+function buildHierStats(){
+  const LB=['lb1','lb2','lb3','lb4','lb5'];
+  let html=`
+    <div class="stat-box"><div class="sv">${rawData.length.toLocaleString()}</div><div class="sl">Total Rows</div></div>
+    <div class="stat-box green"><div class="sv">${flatResults.length.toLocaleString()}</div><div class="sl">Unique Paths</div></div>
+    <div class="stat-box teal"><div class="sv">${validPoints.length.toLocaleString()}</div><div class="sl">Valid Coords</div></div>
+  `;
+  selectedAdminCols.forEach((col,i)=>{
+    const uniq=new Set(flatResults.map(r=>r[col])).size;
+    const colors=['','green','teal','purple','gold'];
+    const cls=colors[i+1]||'';
+    html+=`<div class="stat-box ${cls}"><div class="sv">${uniq}</div><div class="sl">${esc(col)}</div></div>`;
+  });
+  if(hierarchyIssues.length)html+=`<div class="stat-box red"><div class="sv">${hierarchyIssues.length}</div><div class="sl">Issues</div></div>`;
+  document.getElementById('hierStats').innerHTML=html;
+}
+
+function buildDupWarning(){
+  const div=document.getElementById('dupWarnContainer');
+  if(!hierarchyIssues.length){div.innerHTML='';return;}
+  let html=`<div class="dup-warn"><h5>⚠️ ${hierarchyIssues.length} Hierarchy Integrity Issue(s)</h5>`;
+  hierarchyIssues.slice(0,8).forEach(iss=>{
+    html+=`<div class="dup-item"><strong>"${esc(iss.child)}"</strong> (${esc(iss.childCol)}) appears under multiple ${esc(iss.parentCol)} values: ${iss.parents.map(p=>`<em>${esc(p)}</em>`).join(', ')}</div>`;
+  });
+  if(hierarchyIssues.length>8)html+=`<p style="font-size:11px;font-style:italic;margin-top:6px;">… and ${hierarchyIssues.length-8} more</p>`;
+  html+='</div>';
+  div.innerHTML=html;
+}
+
+/* ── Tree ── */
+function buildHierarchy(data){
+  const root={name:'All',children:{},count:0};
+  data.forEach(row=>{
+    let cur=root;cur.count++;
+    selectedAdminCols.forEach((col,lvl)=>{
+      const val=row[col]??'(Empty)';
+      if(!cur.children[val])cur.children[val]={name:val,lvl,col,children:{},count:0};
+      cur.children[val].count++;
+      cur=cur.children[val];
+    });
+  });
+  return root;
+}
+
+function buildTreeView(){
+  const root=buildHierarchy(flatResults);
+  document.getElementById('treeWrap').innerHTML=renderTreeNode(root,-1);
+}
+
+const LB_CLASSES=['lb1','lb2','lb3','lb4','lb5'];
+function renderTreeNode(node,lvl){
+  const children=Object.keys(node.children).sort();
+  if(!children.length)return'';
+  const isLastLevel=lvl===selectedAdminCols.length-2;
+  return children.map(k=>{
+    const child=node.children[k];
+    const lbc=LB_CLASSES[child.lvl%5];
+    const hasKids=Object.keys(child.children).length>0;
+    if(isLastLevel||!hasKids){
+      return`<div class="tree-leaf" data-search="${esc(k.toLowerCase())}"><span class="level-badge ${lbc}">L${child.lvl+1}</span> ${esc(k)}</div>`;
+    }
+    return`<div class="tree-node" data-search="${esc(k.toLowerCase())}">
+      <div class="tree-node-hdr" onclick="toggleNode(this)">
+        <span class="toggle">▶</span>
+        <span class="level-badge ${lbc}">L${child.lvl+1}</span>
+        <span class="node-name">${esc(k)}</span>
+        <span class="node-cnt">${child.count}</span>
+      </div>
+      <div class="tree-kids">${renderTreeNode(child,child.lvl)}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleNode(hdr){
+  hdr.classList.toggle('expanded');
+  const kids=hdr.nextElementSibling;
+  kids.classList.toggle('show');
+  hdr.querySelector('.toggle').textContent=kids.classList.contains('show')?'▼':'▶';
+}
+function expandAll(){document.querySelectorAll('.tree-node-hdr').forEach(h=>{h.classList.add('expanded');h.querySelector('.toggle').textContent='▼';});document.querySelectorAll('.tree-kids').forEach(k=>k.classList.add('show'));}
+function collapseAll(){document.querySelectorAll('.tree-node-hdr').forEach(h=>{h.classList.remove('expanded');h.querySelector('.toggle').textContent='▶';});document.querySelectorAll('.tree-kids').forEach(k=>k.classList.remove('show'));}
+function filterTree(){
+  const term=document.getElementById('searchInput').value.toLowerCase().trim();
+  document.querySelectorAll('.tree-node,.tree-leaf').forEach(el=>el.style.display='');
+  if(!term)return;
+  const matching=new Set();
+  document.querySelectorAll('[data-search]').forEach(el=>{
+    if(el.dataset.search.includes(term)){
+      matching.add(el);
+      let p=el.parentElement;while(p){if(p.classList.contains('tree-node'))matching.add(p);p=p.parentElement;}
+    }
+  });
+  document.querySelectorAll('.tree-node').forEach(n=>{if(!matching.has(n))n.style.display='none';});
+  document.querySelectorAll('.tree-leaf').forEach(l=>{if(!l.dataset.search.includes(term))l.style.display='none';});
+  matching.forEach(n=>{if(n.classList.contains('tree-node')){const h=n.querySelector(':scope > .tree-node-hdr');const k=n.querySelector(':scope > .tree-kids');if(h&&k){h.classList.add('expanded');h.querySelector('.toggle').textContent='▼';k.classList.add('show');}}});
+}
+function clearSearch(){document.getElementById('searchInput').value='';document.querySelectorAll('.tree-node,.tree-leaf').forEach(el=>el.style.display='');collapseAll();}
+
+/* ── Table ── */
+function buildTableView(){
+  const cols=selectedAdminCols;
+  let html=`<table class="tbl"><thead><tr>${cols.map((c,i)=>`<th class="${i===cols.length-1?'hl':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+  flatResults.forEach(row=>{
+    html+=`<tr>${cols.map((c,i)=>`<td class="${i===cols.length-1?'hl':''}">${esc(String(row[c]??''))}</td>`).join('')}</tr>`;
+  });
+  html+='</tbody></table>';
+  document.getElementById('hierTableWrap').innerHTML=html;
+}
+
+/* ── Levels ── */
+function buildLevelsView(){
+  let html='';
+  selectedAdminCols.forEach((col,lvl)=>{
+    const vals=Array.from(new Set(flatResults.map(r=>r[col]))).sort();
+    const lbc=LB_CLASSES[lvl%5];
+    html+=`<div class="level-card"><h4><span class="level-badge ${lbc}">Level ${lvl+1}</span> ${esc(col)} — ${vals.length} unique values</h4>
+      <div class="tbl-wrap" style="max-height:250px;">
+        <table class="tbl"><thead><tr><th>#</th><th>${esc(col)}</th></tr></thead><tbody>
+        ${vals.map((v,i)=>`<tr><td class="num">${i+1}</td><td>${esc(v)}</td></tr>`).join('')}
+        </tbody></table>
+      </div></div>`;
+  });
+  document.getElementById('levelsContent').innerHTML=html;
+}
+
+function showHTab(tab,btn){
+  ['tbTree','tbTable','tbLevels'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  ['tpTree','tpTable','tpLevels'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  btn.classList.add('active');
+  document.getElementById('tp'+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.remove('hidden');
+}
+
+/* ═══════════════════════════════════════
+   HF TYPE TOGGLE
+═══════════════════════════════════════ */
+function toggleHFType(){
+  hfTypeMode=document.getElementById('hfTypeCheck').checked;
+  if(hfTypeMode){show('hfTypeBody');hide('singleColorPanel');show('typeColorPanel');}
+  else{hide('hfTypeBody');show('singleColorPanel');hide('typeColorPanel');typeList=[];typeColors={};}
+}
+
+function onTypeColChange(){
+  hfTypeCol=document.getElementById('hfTypeColSel').value;
+  if(!hfTypeCol){hide('typeColorTblWrap');return;}
+  const src=validPoints.length?validPoints:rawData;
+  const counts={};
+  src.forEach(r=>{const v=String(r[hfTypeCol]??'').trim();if(v)counts[v]=(counts[v]||0)+1;});
+  typeList=Object.keys(counts).sort();
+  typeList.forEach((t,i)=>{if(!typeColors[t])typeColors[t]=TYPE_PALETTE[i%TYPE_PALETTE.length];});
+  document.getElementById('typeCountInfo').innerHTML=`<b>${typeList.length}</b> types found`;
+  buildTypeColorTable(counts);
+  show('typeColorTblWrap');
+}
+
+function buildTypeColorTable(counts){
+  document.getElementById('typeColorBody').innerHTML=typeList.map(t=>`
+    <tr>
+      <td style="font-weight:600;font-size:12px;">${esc(t)}</td>
+      <td style="font-family:'Roboto Mono',monospace;color:#004080;font-weight:700;text-align:right;">${(counts[t]||0).toLocaleString()}</td>
+      <td style="text-align:center;"><input type="color" value="${typeColors[t]}" onchange="typeColors['${esc(t)}']=this.value;document.getElementById('sw_${esc(t).replace(/[^a-z0-9]/gi,'_')}').style.background=this.value" title="Change color"></td>
+      <td style="text-align:center;"><span id="sw_${esc(t).replace(/[^a-z0-9]/gi,'_')}" style="display:inline-block;width:28px;height:28px;border-radius:50%;background:${typeColors[t]};border:2px solid #004080;"></span></td>
+    </tr>`).join('');
+}
+
+/* ═══════════════════════════════════════
+   RENDER MAP
+═══════════════════════════════════════ */
+function renderMap(){
+  setA('mapAlerts','');
+  if(!validPoints.length){
+    setA('mapAlerts','<div class="alert alert-danger">No valid coordinates. Go back and check lat/lon columns.</div>');
+    show('secMap');sc('secMap');return;
+  }
+  if(hfTypeMode&&hfTypeCol){
+    document.querySelectorAll('#typeColorBody input[type=color]').forEach((inp,i)=>{typeColors[typeList[i]]=inp.value;});
+    const counts={};
+    validPoints.forEach(r=>{const v=String(r[hfTypeCol]??'').trim();if(v)counts[v]=(counts[v]||0)+1;});
+    typeList=Object.keys(counts).sort();
+    typeList.forEach((t,i)=>{if(!typeColors[t])typeColors[t]=TYPE_PALETTE[i%TYPE_PALETTE.length];});
+  }
+  const title=document.getElementById('mapTitle').value||'Health Facility Distribution';
+  document.getElementById('mapTitleBar').textContent=title;
+  canvasStore={};activeTab='overall';
+  show('secMap');sc('secMap');
+  if(hfTypeMode&&hfTypeCol&&typeList.length){
+    buildMapTabs();
+    setTimeout(()=>renderAllTabs(title),120);
+  }else{
+    hide('mapTabBar');
+    setTimeout(()=>renderSingleMap(validPoints,title,'overall',document.getElementById('ptColorSel').value),120);
+  }
+}
+
+function setA(id,html){document.getElementById(id).innerHTML=html;}
+
+/* ── Map Tabs ── */
+function buildMapTabs(){
+  const bar=document.getElementById('mapTabBar');show('mapTabBar');
+  const tabs=[{key:'overall',label:'All Types'},...typeList.map(t=>({key:t,label:t}))];
+  bar.innerHTML=tabs.map(t=>`
+    <button class="map-tab${t.key==='overall'?' active':''}" id="mtab_${btoa(encodeURIComponent(t.key)).replace(/=/g,'')}"
+      onclick="switchTab('${esc(t.key)}')">${esc(t.label)}
+      ${t.key!=='overall'?`<span class="map-tab-badge" style="background:${typeColors[t.key]||'#ccc'};color:#fff;">${validPoints.filter(p=>String(p[hfTypeCol]??'').trim()===t.key).length}</span>`:''}
+    </button>`).join('');
+}
+
+function switchTab(key){
+  activeTab=key;
+  document.querySelectorAll('.map-tab').forEach(b=>b.classList.remove('active'));
+  const el=document.getElementById('mtab_'+btoa(encodeURIComponent(key)).replace(/=/g,''));
+  if(el)el.classList.add('active');
+  const title=document.getElementById('mapTitle').value||'Health Facility Distribution';
+  const dispTitle=key==='overall'?title:`${title} — ${key}`;
+  document.getElementById('mapTitleBar').textContent=dispTitle;
+  if(canvasStore[key]){restoreCanvas(canvasStore[key],key,dispTitle);}
+  else{const pts=key==='overall'?validPoints:validPoints.filter(p=>String(p[hfTypeCol]??'').trim()===key);const col=key==='overall'?null:typeColors[key];setTimeout(()=>renderSingleMap(pts,dispTitle,key,col),60);}
+}
+
+function restoreCanvas(dataUrl,key,dispTitle){
+  const pts=key==='overall'?validPoints:validPoints.filter(p=>String(p[hfTypeCol]??'').trim()===key);
+  document.getElementById('statsText').innerHTML=buildStatsLines(pts,key).map((l,i)=>i===0?`<b>${l}</b>`:l).join('<br>');
+  document.getElementById('mapTitleBar').textContent=dispTitle;
+  const W_CSS=document.getElementById('mapCanvas').parentElement.offsetWidth||1100;
+  const H_CSS=Math.round(W_CSS*getMapRatio());
+  const TITLE_H=52;const DPR=2;
+  const canvas=document.getElementById('mapCanvas');
+  const img=new Image();img.onload=()=>{
+    const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,TITLE_H*DPR,W_CSS*DPR,H_CSS*DPR,0,0,canvas.width,canvas.height);
+  };img.src=dataUrl;
+}
+
+async function renderAllTabs(title){
+  renderSingleMap(validPoints,title,'overall',null);
+  for(const t of typeList){
+    const pts=validPoints.filter(p=>String(p[hfTypeCol]??'').trim()===t);
+    if(pts.length){canvasStore[t]=buildExportCanvas(pts,`${title} — ${t}`,t,typeColors[t]);}
+  }
+}
+
+/* ── Core Draw ── */
+function getMapRatio(){const w=parseInt(document.getElementById('mapW')?.value||15);const h=parseInt(document.getElementById('mapH')?.value||12);return h/w;}
+
+function buildStatsLines(pts,key){
+  const lats=pts.map(p=>p._lat),lons=pts.map(p=>p._lon);
+  return[
+    'Total Facilities: '+pts.length.toLocaleString(),
+    key&&key!=='overall'?'Type: '+key:null,
+    lons.length?'Lon: '+Math.min(...lons).toFixed(2)+'° to '+Math.max(...lons).toFixed(2)+'°':null,
+    lats.length?'Lat: '+Math.min(...lats).toFixed(2)+'° to '+Math.max(...lats).toFixed(2)+'°':null
+  ].filter(Boolean);
+}
+
+function buildExportCanvas(pts,title,key,singleColor){
+  const DPR=2;
+  const W_CSS=document.getElementById('mapCanvas').parentElement.offsetWidth||1100;
+  const H_CSS=Math.round(W_CSS*getMapRatio());
+  const TITLE_H=52,STATS_H=80,TOTAL_H=TITLE_H+H_CSS+STATS_H;
+  const exp=document.createElement('canvas');
+  exp.width=W_CSS*DPR;exp.height=TOTAL_H*DPR;
+  const ctx=exp.getContext('2d');ctx.scale(DPR,DPR);
+
+  // Title bar
+  const grad=ctx.createLinearGradient(0,0,W_CSS,0);
+  grad.addColorStop(0,'#002c5a');grad.addColorStop(1,'#005aa3');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W_CSS,TITLE_H);
+  ctx.fillStyle='#ffc107';ctx.fillRect(0,TITLE_H-3,W_CSS,3);
+  ctx.fillStyle='#fff';ctx.font='bold 22px Oswald,Arial';
+  ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.fillText(title,W_CSS/2,TITLE_H/2);
+
+  // Map area
+  const offC=document.createElement('canvas');
+  offC.width=W_CSS*DPR;offC.height=H_CSS*DPR;
+  const offCtx=offC.getContext('2d');offCtx.scale(DPR,DPR);
+  drawMapOnCtx(offCtx,W_CSS,H_CSS,pts,key,singleColor);
+  ctx.drawImage(offC,0,TITLE_H,W_CSS,H_CSS);
+
+  // Stats footer
+  ctx.fillStyle='#f6f9fd';ctx.fillRect(0,TITLE_H+H_CSS,W_CSS,STATS_H);
+  ctx.fillStyle='#004080';ctx.fillRect(0,TITLE_H+H_CSS,4,STATS_H);
+  const lines=buildStatsLines(pts,key);
+  ctx.fillStyle='#1a1a1a';ctx.font='bold 11px "Roboto Mono",monospace';ctx.textAlign='left';
+  lines.forEach((l,i)=>ctx.fillText(l,14,TITLE_H+H_CSS+14+(i*16)));
+  ctx.fillStyle='#888';ctx.font='10px Oswald,Arial';ctx.textAlign='right';
+  ctx.fillText('ICF-SL · HF Hierarchy & Distribution Tool',W_CSS-12,TITLE_H+H_CSS+STATS_H-10);
+
+  return exp.toDataURL('image/png');
+}
+
+function renderSingleMap(pts,title,key,singleColor){
+  const canvas=document.getElementById('mapCanvas');
+  const container=canvas.parentElement;
+  const DPR=2;
+  const W_CSS=container.offsetWidth||1100;
+  const H_CSS=Math.round(W_CSS*getMapRatio());
+  canvas.style.width=W_CSS+'px';canvas.style.height=H_CSS+'px';
+  canvas.width=W_CSS*DPR;canvas.height=H_CSS*DPR;
+  const ctx=canvas.getContext('2d');ctx.scale(DPR,DPR);
+  drawMapOnCtx(ctx,W_CSS,H_CSS,pts,key,singleColor);
+  canvasStore[key]=buildExportCanvas(pts,title,key,singleColor);
+  document.getElementById('statsText').innerHTML=buildStatsLines(pts,key).map((l,i)=>i===0?`<b>${l}</b>`:l).join('<br>');
+  toast('Map generated');
+}
+
+function drawMapOnCtx(ctx,cW,cH,pts,key,singleColor){
+  const bgColor=cssColor(hfTypeMode?document.getElementById('bgColorSel2').value:document.getElementById('bgColorSel').value);
+  const lineColor=hfTypeMode?document.getElementById('lineColorSel2').value:document.getElementById('lineColorSel').value;
+  const lw=parseFloat(document.getElementById('lineWidth').value);
+  const ptSz=parseInt(document.getElementById('ptSize').value);
+  const ptAlpha=parseFloat(document.getElementById('ptAlpha').value);
+  const radius=Math.max(2,Math.min(28,ptSz*0.14));
+
+  // Bounds from shapefile
+  let minLat,maxLat,minLon,maxLon;
+  const bndSrc=shpAdm1||shpAdm2;if(shpLoaded&&bndSrc){const bb=getGeoJSONBBox(bndSrc);minLon=bb[0];minLat=bb[1];maxLon=bb[2];maxLat=bb[3];}
+  else{const lats=pts.map(r=>r._lat),lons=pts.map(r=>r._lon);minLat=Math.min(...lats);maxLat=Math.max(...lats);minLon=Math.min(...lons);maxLon=Math.max(...lons);}
+
+  const midLat=(minLat+maxLat)/2;
+  let aspect=1;if(midLat>-90&&midLat<90){const a=1/Math.cos(midLat*Math.PI/180);aspect=isFinite(a)&&a>0?a:1;}
+  const pad=0.04;
+  const latSpan=(maxLat-minLat)||0.5;const lonSpan=(maxLon-minLon)||0.5;
+  minLat-=latSpan*pad;maxLat+=latSpan*pad;minLon-=lonSpan*pad;maxLon+=lonSpan*pad;
+
+  const toX=lon=>((lon-minLon)/(maxLon-minLon))*cW;
+  const toY=lat=>(1-(lat-minLat)/(maxLat-minLat))*cH;
+
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,cW,cH);
+  // ADM1 - thick border
+  if(shpAdm1?.features){
+    shpAdm1.features.forEach(f=>drawGeoFeature(ctx,f,toX,toY,bgColor,lineColor,lw));
+  }
+  // ADM2 - thin border on top (no fill, just stroke)
+  if(shpAdm2?.features){
+    const lw2=parseFloat(document.getElementById('lineWidth2')?.value||lw*0.4);
+    shpAdm2.features.forEach(f=>drawGeoFeature(ctx,f,toX,toY,'transparent',lineColor,lw2));
+  }
+
+  // Points
+  if(hfTypeMode&&singleColor===null){
+    typeList.forEach(t=>{
+      const tPts=pts.filter(p=>String(p[hfTypeCol]??'').trim()===t);
+      ctx.fillStyle=hexAlpha(typeColors[t]||'#47B5FF',ptAlpha);
+      tPts.forEach(pt=>{ctx.beginPath();ctx.arc(toX(pt._lon),toY(pt._lat),radius,0,Math.PI*2);ctx.fill();});
+    });
+    drawTypeLegend(ctx,cW,cH,typeList,typeColors);
+  }else{
+    ctx.fillStyle=hexAlpha(singleColor||'#47B5FF',ptAlpha);
+    pts.forEach(pt=>{ctx.beginPath();ctx.arc(toX(pt._lon),toY(pt._lat),radius,0,Math.PI*2);ctx.fill();});
+    if(key&&key!=='overall'&&singleColor)drawTypeLegend(ctx,cW,cH,[key],{[key]:singleColor});
+  }
+}
+
+function drawTypeLegend(ctx,cW,cH,types,colors){
+  if(!types.length)return;
+  const sw=12,th=17,lpad=8,rpad=12,vpad=8;
+  ctx.font='bold 11px Oswald,Arial';
+  const maxLW=Math.max(...types.map(t=>ctx.measureText(t).width));
+  const bW=sw+lpad+maxLW+rpad,bH=vpad+(th*types.length)+vpad;
+  const bX=cW-bW-14,bY=14;
+  ctx.fillStyle='rgba(255,255,255,.93)';ctx.strokeStyle='#004080';ctx.lineWidth=1.5;
+  roundRect(ctx,bX,bY,bW,bH,5);ctx.fill();ctx.stroke();
+  types.forEach((t,i)=>{
+    const y=bY+vpad+i*th+th/2;
+    ctx.fillStyle=colors[t]||'#47B5FF';ctx.beginPath();ctx.arc(bX+lpad+sw/2,y,sw/2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a1a1a';ctx.font='bold 10px Oswald,Arial';ctx.textBaseline='middle';
+    ctx.fillText(t,bX+lpad+sw+4,y);
+  });
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+function drawGeoFeature(ctx,feature,toX,toY,fill,stroke,lw){
+  const geom=feature.geometry;if(!geom)return;
+  ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.fillStyle=fill==='transparent'?'rgba(0,0,0,0)':fill;
+  const doFill=fill!=='transparent';
+  const drawRing=coords=>{if(!coords?.length)return;ctx.moveTo(toX(coords[0][0]),toY(coords[0][1]));for(let i=1;i<coords.length;i++)ctx.lineTo(toX(coords[i][0]),toY(coords[i][1]));ctx.closePath();};
+  if(geom.type==='Polygon'){ctx.beginPath();geom.coordinates.forEach(r=>drawRing(r));if(doFill)ctx.fill();ctx.stroke();}
+  else if(geom.type==='MultiPolygon'){geom.coordinates.forEach(poly=>{ctx.beginPath();poly.forEach(r=>drawRing(r));if(doFill)ctx.fill();ctx.stroke();});}
+}
+
+function getGeoJSONBBox(g){
+  let minLon=Infinity,minLat=Infinity,maxLon=-Infinity,maxLat=-Infinity;
+  const walk=c=>{if(typeof c[0]==='number'){minLon=Math.min(minLon,c[0]);maxLon=Math.max(maxLon,c[0]);minLat=Math.min(minLat,c[1]);maxLat=Math.max(maxLat,c[1]);}else c.forEach(walk);};
+  (g.features||[]).forEach(f=>f.geometry&&walk(f.geometry.coordinates));
+  return[minLon,minLat,maxLon,maxLat];
+}
+
+function hexAlpha(color,alpha){
+  const t=document.createElement('canvas');t.width=1;t.height=1;
+  const c=t.getContext('2d');c.fillStyle=color;c.fillRect(0,0,1,1);
+  const d=c.getImageData(0,0,1,1).data;
+  return`rgba(${d[0]},${d[1]},${d[2]},${alpha})`;
+}
+
+/* ═══════════════════════════════════════
+   DOWNLOAD SECTION
+═══════════════════════════════════════ */
+function buildDownloadSection(){
+  const lats=validPoints.map(r=>r._lat),lons=validPoints.map(r=>r._lon);
+  document.getElementById('dlStats').innerHTML=`
+    <div class="stat-box green"><div class="sv">${validPoints.length.toLocaleString()}</div><div class="sl">Valid HFs</div></div>
+    <div class="stat-box red"><div class="sv">${(rawData.length-validPoints.length).toLocaleString()}</div><div class="sl">Filtered Out</div></div>
+    <div class="stat-box teal"><div class="sv">${flatResults.length.toLocaleString()}</div><div class="sl">Hier. Paths</div></div>
+    <div class="stat-box gold"><div class="sv">${Object.keys(canvasStore).length}</div><div class="sl">Map Canvases</div></div>
+  `;
+  if(hfTypeMode&&typeList.length){
+    show('typeDownloadSection');
+    document.getElementById('typeDownloadGrid').innerHTML=typeList.map(t=>`
+      <div class="dl-type-row">
+        <span class="dl-type-dot" style="background:${typeColors[t]||'#47B5FF'};"></span>
+        <span class="dl-type-name" title="${esc(t)}">${esc(t)}</span>
+        <button class="dl-type-btn" onclick="downloadTypePNG('${esc(t)}')">PNG</button>
+      </div>`).join('');
+  }else{hide('typeDownloadSection');}
+}
+
+function downloadCurrentPNG(){
+  const url=canvasStore[activeTab];
+  if(!url){toast('Generate the map first');return;}
+  const title=(document.getElementById('mapTitle').value||'hf_map').replace(/\s+/g,'_').toLowerCase();
+  const suffix=activeTab==='overall'?'':('_'+activeTab.replace(/\s+/g,'_').toLowerCase());
+  triggerDownload(url,`${title}${suffix}.png`);
+  toast('Map PNG downloaded');
+}
+
+function downloadTypePNG(typeName){
+  const url=canvasStore[typeName];
+  if(url){triggerDownload(url,typeName.replace(/\s+/g,'_').toLowerCase()+'_map.png');toast(`Downloaded: ${typeName}`);return;}
+  const pts=validPoints.filter(p=>String(p[hfTypeCol]??'').trim()===typeName);
+  const dtitle=(document.getElementById('mapTitle').value||'Health Facility Distribution')+' — '+typeName;
+  canvasStore[typeName]=buildExportCanvas(pts,dtitle,typeName,typeColors[typeName]);
+  triggerDownload(canvasStore[typeName],typeName.replace(/\s+/g,'_').toLowerCase()+'_map.png');
+  toast(`Downloaded: ${typeName}`);
+}
+
+function triggerDownload(dataUrl,filename){
+  const a=document.createElement('a');a.href=dataUrl;a.download=filename;a.click();
+}
+
+function downloadCSV(){
+  if(!validPoints.length){toast('No data');return;}
+  const cols=dataHeaders;
+  const rows=[cols.join(','),...validPoints.map(r=>cols.map(k=>`"${String(r[k]??'').replace(/"/g,'""')}"`).join(','))];
+  const blob=new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hf_coordinates.csv';a.click();
+  toast('CSV downloaded');
+}
+
+function downloadHierarchyXLSX(){
+  if(!flatResults.length){toast('No hierarchy data — select admin columns first');return;}
+  const ws=XLSX.utils.json_to_sheet(flatResults);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Hierarchy');
+  XLSX.writeFile(wb,'hf_admin_hierarchy.xlsx');
+  toast('Hierarchy Excel downloaded');
+}
+
+function downloadByLevel(){
+  if(!flatResults.length){toast('No hierarchy data — select admin columns first');return;}
+  const wb=XLSX.utils.book_new();
+  selectedAdminCols.forEach((col,lvl)=>{
+    const vals=Array.from(new Set(flatResults.map(r=>r[col]))).sort().map((v,i)=>({'#':i+1,[col]:v}));
+    const ws=XLSX.utils.json_to_sheet(vals);
+    XLSX.utils.book_append_sheet(wb,ws,`L${lvl+1}_${col.substring(0,20).replace(/[\/\\?*[\]]/g,'')}`);
+  });
+  const wsAll=XLSX.utils.json_to_sheet(flatResults);
+  XLSX.utils.book_append_sheet(wb,wsAll,'Full_Hierarchy');
+  if(hierarchyIssues.length){
+    const issueData=hierarchyIssues.map(i=>({'Level':i.lvl,'Child Column':i.childCol,'Child Value':i.child,'Parent Column':i.parentCol,'Multiple Parents':i.parents.join(', ')}));
+    const wsI=XLSX.utils.json_to_sheet(issueData);
+    XLSX.utils.book_append_sheet(wb,wsI,'Integrity_Issues');
+  }
+  XLSX.writeFile(wb,'hf_hierarchy_by_level.xlsx');
+  toast('By-level Excel downloaded');
+}
+
+/* ═══════════════════════════════════════
+   RESET
+═══════════════════════════════════════ */
+function resetAll(){
+  rawData=[];dataHeaders=[];dataFileName='';shpAdm1=null;shpAdm2=null;shpLoaded=false;
+  validPoints=[];latCol='';lonCol='';selectedAdminCols=[];
+  flatResults=[];hierarchyIssues=[];
+  hfTypeMode=false;hfTypeCol='';typeColors={};typeList=[];
+  canvasStore={};activeTab='overall';
+  ['dzData','dzAdm1','dzAdm2'].forEach(id=>{
+    const dz=document.getElementById(id);if(!dz)return;dz.classList.remove('done','over');
+    const t=dz.querySelector('.dz-title');if(t)t.textContent='Click or drag & drop';
+  });
+  document.getElementById('dataFileStatus').textContent='';
+  document.getElementById('shpAdm1Status').textContent='';
+  document.getElementById('shpAdm2Status').textContent='';
+  document.getElementById('dataFileIn').value='';
+  document.getElementById('shpAdm1In').value='';
+  document.getElementById('shpAdm2In').value='';
+  document.getElementById('a1').innerHTML='';
+  document.getElementById('hfTypeCheck').checked=false;
+  hide('hfTypeBody');show('singleColorPanel');hide('typeColorPanel');hide('typeColorTblWrap');
+  document.getElementById('typeCountInfo').textContent='';
+  const canvas=document.getElementById('mapCanvas');
+  const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+  ['secConfig','secHierarchy','secMapCustom','secMap','secDownload'].forEach(hide);
+  show('secUpload');sc('secUpload');
+  toast('Reset complete');
+}
+</script>
+</body>
+</html>
